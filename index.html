@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>APK Store</title>
+<style>
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',sans-serif; background:#121212; color:#eee; display:flex; flex-direction:column; min-height:100vh; overflow-x:hidden; }
+  header { display:flex; flex-direction:column; padding:12px; background:#1f1f1f; color:#fff; }
+  header h2 { font-size:20px; margin:0; color:#00e676; }
+  .searchBox { position:relative; margin-top:8px; }
+  header input { width:100%; padding:10px; border-radius:20px; border:none; outline:none; background:#2c2c2c; color:#fff; font-size:14px; }
+  .suggestions { position:absolute; top:100%; left:0; right:0; background:#1e1e1e; border-radius:0 0 10px 10px; max-height:200px; overflow-y:auto; display:none; z-index:10; }
+  .suggestions div { padding:8px 12px; cursor:pointer; color:#eee; }
+  .suggestions div:hover { background:#333; }
+
+  .marquee {
+    position: relative;
+    background: #ff6f00; /* স্থির ব্যাকগ্রাউন্ড */
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700; /* বোল্ড */
+    padding: 10px 12px;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    text-align: center; /* মাঝখানে */
+  }
+
+  .marquee span {
+    display: inline-block;
+    white-space: nowrap;
+    animation: scrollText 12s linear infinite;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+  }
+
+  @keyframes scrollText {
+    0%   { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+
+  .slider { position:relative; width:100%; overflow:hidden; margin-top:10px; border-radius:12px; }
+  .slider img { width:100%; display:none; border-radius:12px; object-fit:cover; }
+  .slider img.active { display:block; }
+
+  #appList { flex:1; padding:10px; display:flex; flex-direction:column; gap:10px; }
+
+  .appCard { display:flex; align-items:center; background:#1e1e1e; border-radius:12px; padding:12px; box-shadow:0 2px 6px rgba(0,0,0,0.6); width:100%; }
+  .appCard img { width:60px; height:60px; border-radius:14px; margin-right:12px; flex-shrink:0; }
+  .appCard h4 { flex:1; margin:0; font-size:16px; color:#fff; word-break:break-word; }
+  .appCard button { padding:8px 16px; border:none; background:#00c853; color:#fff; border-radius:20px; cursor:pointer; font-size:14px; transition:.3s; white-space:nowrap; }
+  .appCard button:hover { background:#00e676; }
+
+  footer { background:#1f1f1f; color:#aaa; text-align:center; padding:12px; margin-top:auto; font-size:12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h2><a href="index.html" style="text-decoration: none; color: inherit;">Mood's Apk</a></h2>
+  <div class="searchBox">
+    <input type="text" id="searchInput" placeholder="Search apps...">
+    <div id="suggestions" class="suggestions"></div>
+  </div>
+</header>
+
+<div class="marquee"><span>🚀 Welcome to Mood's APK Store – Download all premium apps free!</span></div>
+
+<div class="slider">
+  <img src="https://i.ibb.co.com/G4868g82/s1.jpg" class="active">
+
+</div>
+
+<div id="appList"></div>
+
+<footer>© 2025 Mood's APK Store</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCNP0GL4e20bm-grS6jHnL0b3d2rpAFszo",
+    authDomain: "mood-s-apk.firebaseapp.com",
+    projectId: "mood-s-apk",
+    storageBucket: "mood-s-apk.appspot.com",
+    messagingSenderId: "677810239788",
+    appId: "1:677810239788:web:d156ad0c565a0f673cd489"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  let allApps = [];
+
+  async function loadApps() {
+    const appsRef = collection(db, "apps");
+    const snapshot = await getDocs(appsRef);
+    const appList = document.getElementById("appList");
+    appList.innerHTML = "";
+    allApps = [];
+    snapshot.forEach(doc => {
+      let app = doc.data();
+      allApps.push(app);
+      renderApp(app);
+    });
+
+    // Demo apps if DB empty
+    if(allApps.length===0){
+      const demoApps = [
+        { name:"Demo App 1", logo:"https://via.placeholder.com/60/ff4444/fff?text=A1", adLink:"https://www.google.com", download:"#"},
+        { name:"Demo App 2", logo:"https://via.placeholder.com/60/44ff44/fff?text=A2", adLink:"https://www.google.com", download:"#"},
+        { name:"Demo App 3", logo:"https://via.placeholder.com/60/4444ff/fff?text=A3", adLink:"https://www.google.com", download:"#"}
+      ];
+      demoApps.forEach(app=>{
+        allApps.push(app);
+        renderApp(app);
+      });
+    }
+  }
+
+  function renderApp(app) {
+    const appList = document.getElementById("appList");
+    let div = document.createElement("div");
+    div.className = "appCard";
+    div.innerHTML = `
+      <img src="${app.logo}">
+      <h4>${app.name}</h4>
+      <button class="actionBtn" onclick="handleButtonClick(this,'${app.adLink}','${app.download}')">Get Link</button>
+    `;
+    appList.appendChild(div);
+  }
+
+  // State-based button logic: Get Link -> Download
+  window.handleButtonClick = (btn, adLink, download) => {
+    if(btn.dataset.state === "download") {
+      window.location.href = download;
+    } else {
+      btn.disabled = true;
+      window.open(adLink, "_blank");
+
+      const onFocus = () => {
+        btn.textContent = "Download";
+        btn.dataset.state = "download";
+        btn.disabled = false;
+        window.removeEventListener("focus", onFocus);
+      };
+      window.addEventListener("focus", onFocus);
+    }
+  };
+
+  // Slider Auto
+  let index = 0;
+  const slides = document.querySelectorAll(".slider img");
+  setInterval(()=>{
+    slides[index].classList.remove("active");
+    index = (index + 1) % slides.length;
+    slides[index].classList.add("active");
+  },4000);
+
+  // Search with suggestions
+  const searchInput = document.getElementById("searchInput");
+  const suggestionsBox = document.getElementById("suggestions");
+
+  searchInput.addEventListener("input", ()=>{
+    const query = searchInput.value.toLowerCase();
+    suggestionsBox.innerHTML = "";
+    if(!query){ suggestionsBox.style.display="none"; return; }
+    const results = allApps.filter(app => app.name.toLowerCase().includes(query));
+    if(results.length>0){
+      results.forEach(app=>{
+        const div = document.createElement("div");
+        div.textContent = app.name;
+        div.onclick = ()=>{
+          document.getElementById("appList").innerHTML="";
+          renderApp(app);
+          suggestionsBox.style.display="none";
+          searchInput.value = app.name;
+        };
+        suggestionsBox.appendChild(div);
+      });
+      suggestionsBox.style.display="block";
+    } else { suggestionsBox.style.display="none"; }
+  });
+
+  window.onload = loadApps;
+</script>
+</body>
+</html>
